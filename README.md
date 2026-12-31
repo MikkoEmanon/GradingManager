@@ -1,6 +1,6 @@
-# Grading
+# Grading manager
 
-A grading page for one professor who decided spreadsheets weren’t fun enough.
+A grading page for one professor who decided spreadsheets alone weren’t fun enough.
 
 ## What it does
 
