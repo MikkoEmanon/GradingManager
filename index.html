@@ -41,7 +41,7 @@ table{border-collapse:collapse;width:100%}
 th,td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}
 th{font-size:12px;color:var(--mu);font-weight:600}
 th:first-child,td:first-child{position:sticky;left:0;background:var(--card);z-index:1;box-shadow:1px 0 0 var(--bd)}
-th.s{cursor:pointer;user-select:none}th.s:hover{color:var(--p)}
+th.s,th.sg{cursor:pointer;user-select:none}th.sg:hover{color:var(--p)}th.s:hover{color:var(--p)}
 td input{width:70px;text-align:right}
 td input.bad{border-color:var(--err);outline-color:var(--err)}
 .tot{font-weight:600;text-align:right}
@@ -178,6 +178,7 @@ const fm=v=>Number.isInteger(v)?String(v):v.toFixed(1);
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 const sdev=a=>a.length>1?Math.sqrt(a.reduce((x,y)=>x+(y-mean(a))**2,0)/(a.length-1)):null;
 function cdata(c){if(wsum(c)!==100)return null;const t=c.students.map(s=>calc(c,s)).filter(r=>r.full).map(r=>r.t);return t.length?t:null}
+const demoSort={};
 let cmpSort=null,cmpMode="counts";try{if(localStorage.getItem("grades-cmpmode")==="curves")cmpMode="curves"}catch(e){}
 function kbw(a){const n=a.length,s=[...a].sort((x,y)=>x-y),q=p=>{const i=(n-1)*p,f=Math.floor(i);return s[f]+(s[Math.min(f+1,n-1)]-s[f])*(i-f)};
   const sd=sdev(a),iqr=(q(.75)-q(.25))/1.34,sp=sd==null?null:(iqr>0?Math.min(sd,iqr):sd);
@@ -234,7 +235,11 @@ function cmpExtra(sel){
       const k=v.toLocaleLowerCase();if(!m.has(k))m.set(k,{v,t:[]});m.get(k).t.push(clean(p.r.t))});
     const rows=[...m.values()].map(g=>({v:g.v,n:g.t.length,avg:mean(g.t),pass:100*g.t.filter(v=>v>=60).length/g.t.length,a:100*g.t.filter(v=>v>=90).length/g.t.length,adj:(g.t.length*mean(g.t)+K*overall)/(g.t.length+K)})).sort((p,q)=>q.adj-p.adj);
     if(rows.length<min)return"";
-    return card(title,(rows.length?table([head,"Students","Average","Adjusted","Pass rate","A share"],rows.map(r=>[esc(r.v),r.n,r.avg.toFixed(1)+"%",r.adj.toFixed(1)+"%",r.pass.toFixed(1)+"%",r.a.toFixed(1)+"%"])):`<p class="mu">No data yet.</p>`)
+    const so=demoSort[key];
+    if(so)rows.sort((p,q)=>so.k==="v"?p.v.localeCompare(q.v)*so.d:(p[so.k]-q[so.k])*so.d);
+    const heads=[["v",head],["n","Students"],["avg","Average"],["adj","Adjusted"],["pass","Pass rate"],["a","A share"]]
+      .map(([k,l])=>`<th class="sg" data-t="${key}" data-k="${k}">${l}${so&&so.k===k?(so.d>0?" ▲":" ▼"):""}</th>`).join("");
+    return card(title,(rows.length?table([],rows.map(r=>[esc(r.v),r.n,r.avg.toFixed(1)+"%",r.adj.toFixed(1)+"%",r.pass.toFixed(1)+"%",r.a.toFixed(1)+"%"])).replace("<thead><tr></tr></thead>",`<thead><tr>${heads}</tr></thead>`):`<p class="mu">No data yet.</p>`)
       +(blank&&rows.length?`<p class="mu" style="font-size:12px">${blank} not filled in.</p>`:""));
   };
   const demo=grid(groupTable("By nationality","Nationality","nat")+groupTable("By gender","Gender","gender")+groupTable("By university","University","uni",2))
@@ -322,6 +327,8 @@ function renderCompare(){
   $("cmpSelectAll").onclick=()=>{all.forEach(x=>cmpOff.delete(x.c.id));renderCompare()};
   $("cmpDeselectAll").onclick=()=>{all.forEach(x=>cmpOff.add(x.c.id));renderCompare()};
   el.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{cmpMode=b.dataset.m;try{localStorage.setItem("grades-cmpmode",cmpMode)}catch(e){}renderCompare()});
+  el.querySelectorAll("th.sg").forEach(th=>th.onclick=()=>{const{t,k}=th.dataset,so=demoSort[t],first=k==="v"?1:-1;
+    demoSort[t]=!so||so.k!==k?{k,d:first}:so.d===first?{k,d:-first}:null;renderCompare()});
   el.querySelectorAll(".lg").forEach(b=>b.onclick=()=>{const id=b.dataset.id;cmpOff.has(id)?cmpOff.delete(id):cmpOff.add(id);renderCompare()});
   el.querySelectorAll("th.s").forEach(th=>th.onclick=()=>{const k=th.dataset.k;
     if(!cmpSort||cmpSort.k!==k)cmpSort={k,d:k==="name"?1:-1};else if((k==="name"&&cmpSort.d===1)||(k!=="name"&&cmpSort.d===-1))cmpSort.d*=-1;else cmpSort=null;renderCompare()});
