@@ -223,8 +223,7 @@ function cmpExtra(sel){
 
   const digit=v=>Math.round(v)%10;
   const digits=[0,1,2,3,4,5,6,7,8,9].map(d=>[String(d),all.filter(v=>digit(v)===d).length]);
-  const x0=digits[0][1],x5=digits[5][1];
-  const last=grid(card("Last digit of final grade",bars(digits))+card("Round endings",bars([["x0",x0],["x5",x5],["non-round",N-x0-x5]])+`<p class="mu" style="font-size:12px">By chance, x0 and x5 together would be about 20%.</p>`));
+  const last=card("Last digit of final grade",bars(digits));
 
   // Gender and nationality: one entry per fully graded student per course.
   const people=sel.flatMap(x=>x.c.students.map(s=>({s,r:calc(x.c,s)})).filter(p=>p.r.full));
@@ -267,7 +266,7 @@ function cmpExtra(sel){
       +(dated.length<sel.length?`<p class="mu" style="font-size:12px">Courses without a semester and year are not included here.</p>`:""))
       +(same.length?card("Same course across years",table(["Course","Year","Students","Average","Pass rate","A share"],same)):"");
   }
-  return dist+demo+last+years;
+  return grid(dist+last)+demo+years;
 }
 function renderCompare(){
   // Compare defaults to newest academic term first; courses without term metadata go last.
